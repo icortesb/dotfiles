@@ -524,6 +524,7 @@
   "theme.bar.buttons.modules.iwd.icon": "#88c0d0",
   "theme.bar.buttons.modules.iwd.border": "#88c0d0",
   "bar.media.show_active_only": true,
+  "bar.media.truncation_size": 20,
   "menus.media.requireTrackInfo": [
     "Brave",
     "Google Chrome",
