@@ -16,7 +16,11 @@ depends=(
     'bluez'
     'bluez-utils'
     'networkmanager'
-    'dart-sass'
+    # HyprPanel compila su SCSS con sass y usa transparentize()/darken(),
+    # funciones globales que Dart Sass 2 eliminó → tema roto (ver README,
+    # trampa #5). El upper bound hace que pacman -U falle en vez de instalar
+    # encima de un dart-sass incompatible.
+    'dart-sass<2'
     'wl-clipboard'
     'upower'
     'gvfs'
