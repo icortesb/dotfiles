@@ -28,6 +28,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("awww-daemon &")
     hl.exec_cmd("awww img " .. os.getenv("HOME") .. "/walls/wall1.png")
     hl.exec_cmd(os.getenv("HOME") .. "/.config/hyprpanel/generate.sh; hyprpanel")
+    hl.exec_cmd("sleep 6 && hyprpanel clearNotifications")  -- limpiar notificaciones viejas al iniciar sesión
     hl.exec_cmd("qs -p " .. os.getenv("HOME") .. "/.config/hyprpanel/wallpaper-picker -d")
     hl.exec_cmd("hypridle &")
     hl.exec_cmd("/usr/lib/pam_kwallet_init")
@@ -238,6 +239,7 @@ end)
 
 -- Notificaciones
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("hyprpanel toggleWindow notificationsmenu"))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("hyprpanel clearNotifications"))
 
 -- Workspace back and forth
 hl.bind(mainMod .. " + comma",  hl.dsp.focus({ workspace = "e-1" }))

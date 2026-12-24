@@ -93,6 +93,33 @@ las entradas posteriores al último pull de *esta* máquina; son idempotentes,
 repetirlas no rompe nada. **No las borres**: otra máquina puede no haberlas
 corrido todavía.
 
+#### 2026-12-24 — notificaciones de HyprPanel: limpiado instantáneo y sin acumular días viejos
+
+Las notificaciones se apilaban de días anteriores y el botón **Clear** del panel
+las borraba de a una (lento). Tres cambios, es un **agregado** (no borra nada):
+
+- `hyprpanel/config.base.json`: `notifications.clearDelay: 0` → el botón **Clear**
+  limpia todo de golpe en vez de una por una.
+- `hypr/hyprland.lua`: keybind **SUPER+SHIFT+N** → `hyprpanel clearNotifications`
+  (limpia al instante desde el teclado).
+- `hypr/hyprland.lua`: un `hyprpanel clearNotifications` en el arranque de sesión
+  (`hyprland.start`) para no arrastrar notificaciones de días anteriores.
+
+Aunque no borra nada, el `config.json` es generado y los binds no se recargan
+solos, así que en cada máquina después del pull:
+
+```bash
+cd ~/.dotfiles && git pull
+~/.config/hyprpanel/generate.sh   # regenera config.json con clearDelay; y reiniciar HyprPanel
+hyprctl reload                    # registra el keybind SUPER+SHIFT+N
+```
+
+El auto-limpiado del login corre solo en la próxima sesión. Chequeo del keybind:
+`hyprctl binds -j | jq '[.[]|select(.key=="N")]|length'` tiene que dar **2**
+(SUPER+N abre el menú, SUPER+SHIFT+N limpia). Para revertir: sacá las dos líneas
+de `clearNotifications` del `hyprland.lua` y `notifications.clearDelay` del
+`config.base.json`, regenerá y recargá.
+
 #### 2026-10-16 — se retira el botón NAT64 (módulo `custom/nat64`)
 
 Telecentro nos sacó del CGNAT y IPv4 volvió a andar, así que se borraron el
