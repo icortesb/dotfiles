@@ -120,42 +120,29 @@ El auto-limpiado del login corre solo en la próxima sesión. Chequeo del keybin
 de `clearNotifications` del `hyprland.lua` y `notifications.clearDelay` del
 `config.base.json`, regenerá y recargá.
 
-#### 2026-12-18 — `dart-sass` 2.x deja la barra de HyprPanel sin estilos
+#### 2026-12-28 — el fork de HyprPanel compila con `dart-sass` 2 (se retira el pin)
 
-Un `-Syu` que suba `dart-sass` de 1.x a 2.x rompe los estilos de HyprPanel
-(las pastillas de la barra quedan blancas, estilo default de GTK). Dart Sass 2
-eliminó las funciones globales `transparentize()` y `darken()`, que el SCSS de
-HyprPanel usa ~118 veces: al no poder evaluarlas las deja literales en el CSS
-(`background-color: transparentize(#3b4252, 0)`), GTK no las parsea y todo el
-tema se cae al default. **No es la config de la barra**: el `config.json` está
-sano, se rompe solo la compilación.
-
-Aplica a **cualquier** máquina que corra HyprPanel (desktop y la de trabajo):
-el disparador es el `-Syu`, no la config. Corré esto en todas.
+Dart Sass 2 eliminó las funciones globales `transparentize()` y `darken()`, que
+el SCSS de HyprPanel usa ~118 veces: las deja literales en el CSS, GTK no las
+parsea y todo el tema cae al default (pastillas blancas). Desde el 2026-12-18
+se evitaba con `IgnorePkg = dart-sass`; ahora el PKGBUILD aplica
+`dart-sass-2.patch`, que las redefine con `sass:color`, y el pin ya no hace
+falta. En cada máquina, y en este orden (primero el paquete, después el pin):
 
 ```bash
-# 1. volver a 1.x (está en la caché si el -Syu fue reciente; si no, desde el archive)
-sudo pacman -U /var/cache/pacman/pkg/dart-sass-1.108.2-1-x86_64.pkg.tar.zst
-#   o: sudo pacman -U https://archive.archlinux.org/packages/d/dart-sass/dart-sass-1.108.2-1-x86_64.pkg.tar.zst
+# 1. reconstruir e instalar el paquete parcheado (pkgrel 2)
+cd ~/.dotfiles/pkgbuilds/ags-hyprpanel-grouped
+makepkg -Ccf && sudo pacman -U ags-hyprpanel-grouped-r633.55fcb55-2-x86_64.pkg.tar.zst
 
-# 2. que el próximo -Syu no lo vuelva a romper (idempotente)
-grep -qE '^IgnorePkg[[:space:]]*=.*[[:space:],]dart-sass' /etc/pacman.conf || {
-  if grep -qE '^IgnorePkg[[:space:]]*=' /etc/pacman.conf; then
-    sudo sed -i -E '/^IgnorePkg[[:space:]]*=/ s/$/ dart-sass/' /etc/pacman.conf
-  else
-    sudo sed -i -E 's|^#IgnorePkg[[:space:]]*=.*$|IgnorePkg   = dart-sass|' /etc/pacman.conf
-  fi
-}
+# 2. sacar dart-sass de IgnorePkg, si está
+sudo sed -i -E '/^IgnorePkg[[:space:]]*=/ s/[[:space:]]+dart-sass\b//' /etc/pacman.conf
 
 # 3. regenerar el CSS y reiniciar
 hyprpanel -q; hyprpanel
 ```
 
-Chequeo: `grep -c 'transparentize\|darken(' /tmp/hyprpanel/main.css` tiene
+Chequeo: `grep -cE 'transparentize\(|darken\(' /tmp/hyprpanel/main.css` tiene
 que dar **0**.
-
-El pin se puede sacar (y hay que sacarlo) el día que el fork reemplace
-`transparentize()`/`darken()` por `rgba()`/`color.adjust()` — ver trampa #5.
 
 #### 2026-10-16 — se retira el botón NAT64 (módulo `custom/nat64`)
 
@@ -431,15 +418,12 @@ foco, así que si queda con el color viejo revierte todo lo demás.
 `~/.config/matugen` ni templates. Es el candidato natural para resolver la
 trampa #3 (colores derivados del wallpaper), pero hoy no hace nada.
 
-**5. HyprPanel necesita `dart-sass` 1.x.** Su SCSS usa las funciones globales
-`transparentize()` y `darken()`, que Dart Sass 2 eliminó: con 2.x se compilan
-literales e inválidas y GTK tira todo el tema a la basura (pastillas blancas).
-Por eso `dart-sass` está en `IgnorePkg` de `/etc/pacman.conf` y el PKGBUILD
-declara `dart-sass<2`. **Si la barra aparece blanca después de un `-Syu`,
-es esto** → migración del 2026-12-18. El fix real es parchear el fork:
-`transparentize($c, $a)` → `rgba($c, 1 - $a)` (90 casos, compila sin `@use`)
-y el único `darken($c, $p)` → `color.adjust($c, $lightness: -$p)` (requiere
-`@use 'sass:color'` arriba del todo). Hecho eso, hay que sacar el pin.
+**5. HyprPanel y `dart-sass`.** El SCSS de HyprPanel es viejo y `sass` sale con
+código 0 aunque deje funciones sin evaluar; GTK entonces descarta el tema entero
+(pastillas blancas). Con `dart-sass` 2 lo resuelve `dart-sass-2.patch` en el
+PKGBUILD (migración del 2026-12-28). **Si la barra aparece blanca después de un
+`-Syu`, mirá esto primero**: Sass 3 va a eliminar `@import` y otras funciones
+globales que el SCSS todavía usa.
 
 --------------------------------------------------
 

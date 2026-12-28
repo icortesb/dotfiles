@@ -2,7 +2,7 @@
 # Construye desde el clon local con el parche de agrupacion de notificaciones.
 pkgname=ags-hyprpanel-grouped
 pkgver=r633.55fcb55
-pkgrel=1
+pkgrel=2
 pkgdesc="HyprPanel con agrupacion de notificaciones por aplicacion"
 provides=('ags-hyprpanel-git')
 conflicts=('ags-hyprpanel-git')
@@ -16,11 +16,7 @@ depends=(
     'bluez'
     'bluez-utils'
     'networkmanager'
-    # HyprPanel compila su SCSS con sass y usa transparentize()/darken(),
-    # funciones globales que Dart Sass 2 eliminó → tema roto (ver README,
-    # trampa #5). El upper bound hace que pacman -U falle en vez de instalar
-    # encima de un dart-sass incompatible.
-    'dart-sass<2'
+    'dart-sass'
     'wl-clipboard'
     'upower'
     'gvfs'
@@ -56,8 +52,10 @@ optdepends=(
 )
 # Para iterar sobre el clon local sin pushear:
 #   source=("git+file://$HOME/Dev/HyprPanel#branch=feat/group-notifications-by-app")
-source=("git+https://github.com/icortesb/HyprPanel.git#branch=feat/group-notifications-by-app")
-sha256sums=('SKIP')
+source=("git+https://github.com/icortesb/HyprPanel.git#branch=feat/group-notifications-by-app"
+        "dart-sass-2.patch")
+sha256sums=('SKIP'
+            'dd4df323ba0b4b9d3751e151ff639adebbf784e05060f5ffb718f4aa915e6c08')
 
 pkgver() {
     cd "$srcdir/HyprPanel"
@@ -66,6 +64,9 @@ pkgver() {
 
 prepare() {
     cd "$srcdir/HyprPanel"
+
+    # Sass 2 no evalua transparentize()/darken(): GTK descarta todo el CSS.
+    patch -Np1 -i "$srcdir/dart-sass-2.patch"
 
     npm install
 }

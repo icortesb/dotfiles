@@ -48,23 +48,6 @@ if ! command -v yay >/dev/null 2>&1; then
 fi
 yay -S --needed "${AUR_PACKAGES[@]}"
 
-echo "==> Pin de dart-sass (HyprPanel necesita 1.x, ver README trampa #5)"
-# Dart Sass 2 eliminó transparentize()/darken() y rompe el tema de HyprPanel.
-if grep -qE '^IgnorePkg[[:space:]]*=.*[[:space:],]dart-sass' /etc/pacman.conf; then
-  echo "  ya está en IgnorePkg"
-elif grep -qE '^IgnorePkg[[:space:]]*=' /etc/pacman.conf; then
-  sudo sed -i -E '/^IgnorePkg[[:space:]]*=/ s/$/ dart-sass/' /etc/pacman.conf
-  echo "  sumado a la línea IgnorePkg existente"
-elif grep -qE '^#IgnorePkg[[:space:]]*=' /etc/pacman.conf; then
-  sudo sed -i -E 's|^#IgnorePkg[[:space:]]*=.*$|IgnorePkg   = dart-sass|' /etc/pacman.conf
-  echo "  IgnorePkg = dart-sass"
-else
-  echo "  /etc/pacman.conf no tiene línea IgnorePkg; agregala a mano: IgnorePkg   = dart-sass" >&2
-  exit 1
-fi
-grep -qE '^IgnorePkg[[:space:]]*=.*[[:space:],]dart-sass' /etc/pacman.conf \
-  || { echo "  quedó sin pin; revisá /etc/pacman.conf a mano" >&2; exit 1; }
-
 echo "==> Backup de configs existentes que no sean symlinks"
 mkdir -p "$BACKUP_DIR"
 backup_if_exists() {

@@ -1,0 +1,31 @@
+diff --git a/src/style/main.scss b/src/style/main.scss
+index 243a950..d93668c 100644
+--- a/src/style/main.scss
++++ b/src/style/main.scss
+@@ -6,6 +6,9 @@
+     font-weight: $font-weight;
+ }
+ 
++//must come first: redefines global functions removed in Dart Sass 2
++@import 'scss/common/sass-compat';
++
+ //general
+ @import 'scss/common/common.scss';
+ @import 'scss/common/floating-widget.scss';
+diff --git a/src/style/scss/common/sass-compat.scss b/src/style/scss/common/sass-compat.scss
+new file mode 100644
+index 0000000..0f6cecf
+--- /dev/null
++++ b/src/style/scss/common/sass-compat.scss
+@@ -0,0 +1,11 @@
++// Dart Sass 2 dropped these global functions and emits them verbatim, which
++// makes GTK reject the whole stylesheet.
++@use 'sass:color';
++
++@function transparentize($color, $amount) {
++    @return color.adjust($color, $alpha: -$amount);
++}
++
++@function darken($color, $amount) {
++    @return color.adjust($color, $lightness: -$amount, $space: hsl);
++}

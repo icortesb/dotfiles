@@ -266,8 +266,14 @@ What the branch carries on top of `1961ba8`:
   Together with `bar.media.show_active_only` the media pill only appears for
   Spotify, mpv/VLC or a real video in the browser.
 
+On top of the branch, the PKGBUILD applies `dart-sass-2.patch` (tracked next to
+it). Dart Sass 2 no longer evaluates the global `transparentize()`/`darken()`:
+it copies them verbatim into the CSS and exits 0, and GTK3 then drops the whole
+stylesheet, leaving white default buttons and overlapping icons. The patch
+redefines both with `sass:color`.
+
 Updating another machine after a `git pull` of the dotfiles: if
-`pkgver=` in `pkgbuilds/ags-hyprpanel-grouped/PKGBUILD` changed, the fork has
+`pkgver=` or `pkgrel=` in `pkgbuilds/ags-hyprpanel-grouped/PKGBUILD` changed, the fork has
 new commits and the installed package is stale. Config keys it doesn't know yet
 are silently ignored, so nothing errors — the feature just doesn't show up.
 
