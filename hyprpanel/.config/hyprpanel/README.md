@@ -132,7 +132,7 @@ Changing it:
 hyprpanel setWallpaper /path/to/img.png            # one image, with transition
 ~/.config/hyprpanel/scripts/wallpaper.sh           # picker (see below)
 ~/.config/hyprpanel/scripts/wallpaper.sh favs      # picker, Favourites tab
-~/.config/hyprpanel/scripts/wallpaper.sh next|prev # random / step back (history)
+~/.config/hyprpanel/scripts/wallpaper.sh next|prev # next favourite / step back (history)
 ```
 
 **The picker** is a Quickshell config: `wallpaper-picker/shell.qml`. Centered
@@ -151,7 +151,9 @@ the background by `wallpaper.sh`. Needs **`quickshell`** + `imagemagick`.
 
 Wallpaper pool: `~/Pictures/wallpapers` (or its `images/` subdir) — populated
 from **[D3Ext/aesthetic-wallpapers](https://github.com/D3Ext/aesthetic-wallpapers)**
-(see import step 5). Override with `$WALLPAPER_DIR`.
+(see import step 5). Override with `$WALLPAPER_DIR`. Images in the pool's
+`cinema/` subfolder show up in the **CINEMA** tab (film wallpapers picked from
+wallhaven.cc, file name = film + wallhaven id); everything else is **OTHERS**.
 
 There is **no HyprPanel settings GUI** in this build (`ags-hyprpanel-git`) —
 configure via `config.base.json`.
@@ -191,7 +193,7 @@ Degrades to `-` / cached data on any failure; 429s are normal and silent.
 | Super+G | `scripts/dirjump.sh` — zoxide frecency → walker dmenu → open dir |
 | Super+Shift+W | `scripts/wallpaper.sh` — Quickshell picker (thumbnail grid, tabs, hover ♥/Set) |
 | Super+Alt+W | wallpaper picker, ★ Favourites tab |
-| Super+W | `scripts/wallpaper.sh next` — random wallpaper |
+| Super+W | `scripts/wallpaper.sh next` — next favourite, looping |
 | Super+Ctrl+W | `scripts/wallpaper.sh prev` — step back through history |
 
 Blur: `hl.layer_rule` for namespace `bar-.*`.

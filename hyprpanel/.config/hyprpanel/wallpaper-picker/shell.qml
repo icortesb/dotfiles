@@ -24,8 +24,12 @@ ShellRoot {
     function isFav(p) { return favNames[baseName(p)] === true }
     function thumbFor(p) { return "file://" + thumbDir + "/" + Qt.md5(p) + ".png" }
 
-    readonly property var shown: tab === "favs"
-        ? allPaths.filter(p => isFav(p))
+    // category = subfolder of the pool: <pool>/cinema/* -> Cinema, the rest -> Others
+    function isCinema(p) { return p.indexOf("/cinema/") !== -1 }
+
+    readonly property var shown: tab === "favs" ? allPaths.filter(p => isFav(p))
+        : tab === "cinema" ? allPaths.filter(p => isCinema(p))
+        : tab === "others" ? allPaths.filter(p => !isCinema(p))
         : allPaths
 
     // ---------- favourites ----------
@@ -71,6 +75,23 @@ ShellRoot {
         onStatusChanged: if (status === FolderListModel.Ready) root.rebuild()
         onCountChanged: root.rebuild()
     }
+    // find, not FolderListModel: that one never notices a cinema/ folder created
+    // after startup. Re-run on every open.
+    property var cinemaPaths: []
+    Process {
+        id: cinemaReader
+        command: ["sh", "-c",
+            'd="$1"; [ -n "$(ls -A "$d" 2>/dev/null)" ] || d="$2"; ' +
+            'find -L "$d/cinema" -type f \\( -iname "*.jpg" -o -iname "*.jpeg" ' +
+            '-o -iname "*.png" -o -iname "*.webp" \\) 2>/dev/null | sort',
+            "sh", root.poolA, root.poolB]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.cinemaPaths = text.split("\n").filter(l => l)
+                root.rebuild()
+            }
+        }
+    }
     Process {
         id: poolPick
         command: ["sh", "-c",
@@ -84,18 +105,18 @@ ShellRoot {
         const arr = []
         for (let i = 0; i < folder.count; i++)
             arr.push(folder.get(i, "fileUrl").toString().replace(/^file:\/\//, ""))
-        allPaths = arr
+        allPaths = cinemaPaths.concat(arr)
     }
 
-    Component.onCompleted: { poolPick.running = true; favReader.running = true }
+    Component.onCompleted: { poolPick.running = true; favReader.running = true; cinemaReader.running = true }
 
-    function refresh() { favReader.running = true; rebuild() }
+    function refresh() { favReader.running = true; cinemaReader.running = true; rebuild() }
 
     // stays resident and hidden; wallpaper.sh toggles it over IPC -> instant open
     IpcHandler {
         target: "picker"
         function show(t: string): void {
-            root.tab = (t === "favs") ? "favs" : "all"
+            root.tab = ["favs", "cinema", "others"].includes(t) ? t : "all"
             root.refresh()
             win.visible = true
         }
@@ -144,6 +165,8 @@ ShellRoot {
                     spacing: 10
                     Repeater {
                         model: [{ key: "all", label: "All" },
+                                { key: "cinema", label: "CINEMA" },
+                                { key: "others", label: "OTHERS" },
                                 { key: "favs", label: "★  Favourites" }]
                         delegate: Rectangle {
                             radius: height / 2
@@ -295,6 +318,8 @@ ShellRoot {
                         font.pixelSize: 15
                         text: root.tab === "favs"
                             ? "no favourites yet — hover a wallpaper and tap ♡"
+                            : root.tab === "cinema"
+                            ? "no wallpapers in the pool's cinema/ folder"
                             : "no wallpapers in ~/Pictures/wallpapers"
                     }
                 }

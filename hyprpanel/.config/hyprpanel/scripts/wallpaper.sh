@@ -3,7 +3,9 @@
 #
 #   wallpaper.sh            toggle the Quickshell picker (resident -> instant)
 #   wallpaper.sh favs       show the picker on the ★ Favourites tab
-#   wallpaper.sh next       random image
+#   wallpaper.sh cinema     show the picker on the CINEMA tab (others: OTHERS)
+#   wallpaper.sh next       next favourite, in order, looping (no favs: random)
+#   wallpaper.sh random     random image from the whole pool
 #   wallpaper.sh prev       step back through history
 #
 # The picker runs as a hidden resident Quickshell instance (autostarted from
@@ -11,6 +13,7 @@
 # running yet, it is started once, then shown.
 #
 # Pool:   $WALLPAPER_DIR or ~/Pictures/wallpapers (or its images/ subdir)
+#         images in its cinema/ subdir are the CINEMA tab, the rest OTHERS
 # Thumbs: ~/.cache/wallpaper-thumbs/<md5 of full path>.png  (built in background)
 # State:  ~/.cache/wallpaper-history      Favs: ~/.config/hyprpanel/wallpaper-favs
 set -o pipefail
@@ -32,6 +35,14 @@ apply() {
   hyprpanel setWallpaper "$1" || return 1
   [ "$(tail -n1 "$hist" 2>/dev/null)" = "$1" ] || printf '%s\n' "$1" >> "$hist"
 }
+next_fav() {  # favourite after the last applied one; wraps around
+  imgs | awk -v cur="$(tail -n1 "$hist")" -v favs="$HOME/.config/hyprpanel/wallpaper-favs" '
+    BEGIN { while ((getline l < favs) > 0) if (l != "") fav[l] = 1 }
+    { n = split($0, a, "/") }
+    a[n] in fav { if (first == "") first = $0; if (hit) { print; done = 1; exit } }
+    $0 == cur { hit = 1 }
+    END { if (!done && first != "") print first }'
+}
 build_thumbs() {
   local missing
   missing="$(imgs | while IFS= read -r f; do
@@ -44,7 +55,7 @@ build_thumbs() {
     k=$(printf "%s" "{}" | md5sum | cut -c1-32)
     magick "{}" -thumbnail 520x293^ -gravity center -extent 520x293 -quality 82 "'"$thumbs"'/$k.png" 2>/dev/null'
 }
-open_picker() {  # $1: optional "favs"
+open_picker() {  # $1: optional "favs", "cinema" or "others"
   local tab="${1:-all}"
   # fast path: the resident instance toggles over IPC in ~30 ms
   qs -p "$appdir" ipc call picker toggle "$tab" 2>/dev/null && return
@@ -52,13 +63,15 @@ open_picker() {  # $1: optional "favs"
   command -v qs >/dev/null || { notify-send "Wallpaper" "quickshell not installed — yay -S quickshell"; return 1; }
   setsid qs -p "$appdir" -d >/dev/null 2>&1 &
   for _ in $(seq 1 80); do
-    qs -p "$appdir" ipc call picker show "$tab" 2>/dev/null && return
+    qs -p "$appdir" ipc call -- picker show "$tab" 2>/dev/null && return
     sleep 0.05
   done
 }
 
 case "${1:-menu}" in
-  next|random)
+  next)
+    f="$(next_fav)"; apply "${f:-$(imgs | shuf -n1)}" ;;
+  random)
     apply "$(imgs | shuf -n1)" ;;
   prev|previous)
     [ "$(wc -l < "$hist")" -ge 2 ] || { notify-send "Wallpaper" "No previous wallpaper"; exit 0; }
@@ -68,6 +81,8 @@ case "${1:-menu}" in
     ( build_thumbs & ) ; open_picker ;;
   favs|fav)
     ( build_thumbs & ) ; open_picker favs ;;
+  cinema|others)
+    ( build_thumbs & ) ; open_picker "$1" ;;
   *)
-    echo "usage: wallpaper.sh [menu|favs|next|prev]" >&2; exit 2 ;;
+    echo "usage: wallpaper.sh [menu|favs|cinema|others|next|random|prev]" >&2; exit 2 ;;
 esac
