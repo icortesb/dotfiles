@@ -93,6 +93,39 @@ las entradas posteriores al último pull de *esta* máquina; son idempotentes,
 repetirlas no rompe nada. **No las borres**: otra máquina puede no haberlas
 corrido todavía.
 
+#### 2026-12-30 — wallpapers de cine: bajarlos desde la lista `wallpaper-cinema.txt`
+
+`hyprpanel/.config/hyprpanel/wallpaper-cinema.txt` tiene los 119 nombres de la
+carpeta `cinema/` del pool (la pestaña **CINEMA** del picker). Las imágenes no
+van en el repo (~193 MB): se bajan de wallhaven con el ID que cierra cada
+nombre. Es un **agregado**: no borra ni pisa nada, y saltea las que ya están.
+En cada máquina a la que le falten, después del pull:
+
+```bash
+bash <<'EOF'
+list=~/.dotfiles/hyprpanel/.config/hyprpanel/wallpaper-cinema.txt
+pool="${WALLPAPER_DIR:-$HOME/Pictures/wallpapers}"
+[ -d "$pool/images" ] && pool="$pool/images"
+export dest="$pool/cinema"; mkdir -p "$dest"
+get() {
+  f=$1; ext=${f##*.}; id=${f%.*}; id=${id##*-}
+  [ -s "$dest/$f" ] && exit 0
+  curl -fsS --retry 3 -m 120 -o "$dest/$f.part" \
+    "https://w.wallhaven.cc/full/${id:0:2}/wallhaven-$id.$ext" &&
+    mv "$dest/$f.part" "$dest/$f" || { rm -f "$dest/$f.part"; echo "FALLÓ: $f"; }
+}
+export -f get
+xargs -P4 -I{} bash -c 'get "$1"' _ {} < "$list"
+echo "faltan: $(while read -r f; do [ -s "$dest/$f" ] || echo "$f"; done < "$list" | wc -l)"
+EOF
+```
+
+Chequeo: tiene que terminar en `faltan: 0`. Si falla alguna, volvé a correrlo.
+El picker relee la carpeta cada vez que se abre, no hace falta reiniciar nada.
+Si el pool todavía no existe en esa máquina, cloná antes el set base (paso 5 de
+`hyprpanel/.config/hyprpanel/README.md`): `git clone` no acepta una carpeta con
+archivos.
+
 #### 2026-12-24 — notificaciones de HyprPanel: limpiado instantáneo y sin acumular días viejos
 
 Las notificaciones se apilaban de días anteriores y el botón **Clear** del panel
