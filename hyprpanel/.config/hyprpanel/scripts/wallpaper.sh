@@ -7,6 +7,8 @@
 #   wallpaper.sh next       next favourite, in order, looping (no favs: random)
 #   wallpaper.sh random     random image from the whole pool
 #   wallpaper.sh prev       step back through history
+#   wallpaper.sh set FILE   apply FILE (what the picker calls)
+#   wallpaper.sh nord       static Nord colours; `auto` follows the wallpaper again
 #
 # The picker runs as a hidden resident Quickshell instance (autostarted from
 # hyprland.lua); this toggles its visibility over IPC (~30 ms). If it is not
@@ -23,6 +25,7 @@ dir="${WALLPAPER_DIR:-$HOME/Pictures/wallpapers}"
 hist="$HOME/.cache/wallpaper-history"
 thumbs="$HOME/.cache/wallpaper-thumbs"
 appdir="$HOME/.config/hyprpanel/wallpaper-picker"
+theme="$HOME/.config/hyprpanel/scripts/wallpaper-theme.py"
 mkdir -p "$(dirname "$hist")" "$thumbs" "$HOME/.config/hyprpanel"
 touch "$hist" "$HOME/.config/hyprpanel/wallpaper-favs"
 
@@ -33,6 +36,7 @@ imgs() {
 apply() {
   [ -n "$1" ] && [ -f "$1" ] || { notify-send "Wallpaper" "Not found: ${1:-<none>}"; return 1; }
   hyprpanel setWallpaper "$1" || return 1
+  "$theme" "$1" || notify-send "Wallpaper" "Could not derive the palette"
   [ "$(tail -n1 "$hist" 2>/dev/null)" = "$1" ] || printf '%s\n' "$1" >> "$hist"
 }
 next_fav() {  # favourite after the last applied one; wraps around
@@ -76,6 +80,10 @@ case "${1:-menu}" in
   prev|previous)
     [ "$(wc -l < "$hist")" -ge 2 ] || { notify-send "Wallpaper" "No previous wallpaper"; exit 0; }
     sed -i '$d' "$hist"; apply "$(tail -n1 "$hist")" ;;
+  set)
+    apply "$2" ;;
+  nord|auto)
+    "$theme" "$1" ;;
   menu)
     [ -n "$(imgs)" ] || { notify-send "Wallpaper" "No images in $dir"; exit 0; }
     ( build_thumbs & ) ; open_picker ;;
@@ -84,5 +92,5 @@ case "${1:-menu}" in
   cinema|others)
     ( build_thumbs & ) ; open_picker "$1" ;;
   *)
-    echo "usage: wallpaper.sh [menu|favs|cinema|others|next|random|prev]" >&2; exit 2 ;;
+    echo "usage: wallpaper.sh [menu|favs|cinema|others|next|random|prev|set FILE|nord|auto]" >&2; exit 2 ;;
 esac

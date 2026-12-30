@@ -10,6 +10,9 @@
 @define-color error_bg_color  #f7768e;
 @define-color error_fg_color  #1a1b26;
 
+/* wallpaper palette (hyprpanel/scripts/wallpaper-theme.py); empty = the colours above */
+@import url("../../../../.local/state/wallpaper-theme/walker.css");
+
 * {
   all: unset;
   font-family: "JetBrainsMono Nerd Font", monospace;

@@ -98,6 +98,9 @@ hl.config({
     },
 })
 
+-- bordes con la paleta del wallpaper (hyprpanel/scripts/wallpaper-theme.py); sin archivo = Nord
+pcall(dofile, os.getenv("HOME") .. "/.local/state/wallpaper-theme/hypr.lua")
+
 hl.curve("easeOutQuint",   { type = "bezier", points = { {0.23, 1},    {0.32, 1}    } })
 hl.curve("easeInOutCubic", { type = "bezier", points = { {0.65, 0.05}, {0.36, 1}    } })
 hl.curve("linear",         { type = "bezier", points = { {0, 0},       {1, 1}       } })

@@ -135,6 +135,22 @@ hyprpanel setWallpaper /path/to/img.png            # one image, with transition
 ~/.config/hyprpanel/scripts/wallpaper.sh next|prev # next favourite / step back (history)
 ```
 
+**Colours follow the wallpaper.** `wallpaper.sh` (keys and picker) runs
+`scripts/wallpaper-theme.py`, which takes the dominant hue with `matugen` and
+recolours HyprPanel, kitty, the Hyprland borders, walker, nvim and the picker.
+Backgrounds stay dark grey; black-and-white images give greys. Calling
+`hyprpanel setWallpaper` directly does not recolour.
+
+```sh
+~/.config/hyprpanel/scripts/wallpaper.sh nord      # static Nord, and stay there
+~/.config/hyprpanel/scripts/wallpaper.sh auto      # follow the wallpaper again
+```
+
+Output goes to `~/.local/state/wallpaper-theme/` and the git-ignored
+`modules.scss` (HyprPanel recompiles once when it changes; editing `config.json`
+would run sass once per colour). A kitty opened before `split-dim.py` changed
+keeps the old one until it is restarted.
+
 **The picker** is a Quickshell config: `wallpaper-picker/shell.qml`. Centered
 overlay window, Nord themed, **All / ★ Favourites** tabs, a virtualised
 `GridView` (only visible thumbnails load, so it stays smooth with hundreds).
